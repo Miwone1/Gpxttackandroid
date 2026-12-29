@@ -4,7 +4,6 @@ import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -76,7 +75,8 @@ data class GpxTrack(
         if (points.isEmpty()) return null
         if (t <= startTime) return points.first()
         if (t >= endTime) return points.last()
-        var lo = 0; var hi = points.size - 1
+        var lo = 0
+        var hi = points.size - 1
         while (lo < hi) {
             val mid = (lo + hi) / 2
             if (points[mid].timeMillis < t) lo = mid + 1 else hi = mid
@@ -84,7 +84,8 @@ data class GpxTrack(
         val idx2 = lo
         val idx1 = maxOf(0, idx2 - 1)
         if (idx1 == idx2) return points[idx1]
-        val p1 = points[idx1]; val p2 = points[idx2]
+        val p1 = points[idx1]
+        val p2 = points[idx2]
         if (p2.timeMillis - p1.timeMillis > 30_000L) return p1
         val f = ((t - p1.timeMillis).toDouble() / (p2.timeMillis - p1.timeMillis)).toFloat()
         return TrackPoint(
@@ -158,7 +159,9 @@ object GpxParser {
                     "trkpt" -> {
                         lat = parser.getAttributeValue(null, "lat")?.toDoubleOrNull()
                         lon = parser.getAttributeValue(null, "lon")?.toDoubleOrNull()
-                        ele = null; time = 0L; hr = null
+                        ele = null
+                        time = 0L
+                        hr = null
                     }
                     "ele" -> ele = parser.nextText().trim().toDoubleOrNull()
                     "time" -> time = parseTime(parser.nextText().trim())
@@ -168,7 +171,11 @@ object GpxParser {
                     if (lat != null && lon != null) {
                         raw.add(TrackPoint(lat!!, lon!!, time, ele, hr))
                     }
-                    lat = null; lon = null; ele = null; time = 0L; hr = null
+                    lat = null
+                    lon = null
+                    ele = null
+                    time = 0L
+                    hr = null
                 }
             }
             event = parser.next()
@@ -182,7 +189,8 @@ object GpxParser {
                 return SimpleDateFormat(fmt, Locale.US).apply {
                     timeZone = TimeZone.getTimeZone("UTC")
                 }.parse(s)?.time ?: continue
-            } catch (_: Exception) { }
+            } catch (_: Exception) {
+            }
         }
         return 0L
     }
@@ -228,11 +236,11 @@ object TrackProcessor {
 object Haversine {
     private const val EARTH_RADIUS_M = 6_371_000.0
     fun distance(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val φ1 = Math.toRadians(lat1)
-        val φ2 = Math.toRadians(lat2)
-        val dφ = Math.toRadians(lat2 - lat1)
-        val dλ = Math.toRadians(lon2 - lon1)
-        val a = sin(dφ / 2).pow(2) + cos(φ1) * cos(φ2) * sin(dλ / 2).pow(2)
+        val f1 = Math.toRadians(lat1)
+        val f2 = Math.toRadians(lat2)
+        val df = Math.toRadians(lat2 - lat1)
+        val dl = Math.toRadians(lon2 - lon1)
+        val a = sin(df / 2).pow(2) + cos(f1) * cos(f2) * sin(dl / 2).pow(2)
         return 2 * EARTH_RADIUS_M * asin(sqrt(a.coerceIn(0.0, 1.0)))
     }
 }
@@ -254,7 +262,8 @@ data class AffineTransform(
         }
 
         private fun fitSimilarity(ps: List<CalibrationPair>): AffineTransform {
-            val p1 = ps[0]; val p2 = ps[1]
+            val p1 = ps[0]
+            val p2 = ps[1]
             val dxp = p2.lon - p1.lon
             val dyp = p2.lat - p1.lat
             val dxq = (p2.px - p1.px).toDouble()
@@ -265,8 +274,10 @@ data class AffineTransform(
             val angle = atan2(dyq, dxq) - atan2(dyp, dxp)
             val ca = cos(angle) * scale
             val sa = sin(angle) * scale
-            val a = ca; val b = -sa
-            val c = sa; val d = ca
+            val a = ca
+            val b = -sa
+            val c = sa
+            val d = ca
             val tx = p1.px - (a * p1.lon + b * p1.lat)
             val ty = p1.py - (c * p1.lon + d * p1.lat)
             return AffineTransform(a, b, tx, c, d, ty)
@@ -274,15 +285,29 @@ data class AffineTransform(
 
         private fun fitAffine(ps: List<CalibrationPair>): AffineTransform {
             val n = ps.size
-            var sLon = 0.0; var sLat = 0.0
-            var sLon2 = 0.0; var sLat2 = 0.0; var sLonLat = 0.0
-            var sLonPx = 0.0; var sLatPx = 0.0; var sPx = 0.0
-            var sLonPy = 0.0; var sLatPy = 0.0; var sPy = 0.0
+            var sLon = 0.0
+            var sLat = 0.0
+            var sLon2 = 0.0
+            var sLat2 = 0.0
+            var sLonLat = 0.0
+            var sLonPx = 0.0
+            var sLatPx = 0.0
+            var sPx = 0.0
+            var sLonPy = 0.0
+            var sLatPy = 0.0
+            var sPy = 0.0
             for (p in ps) {
-                sLon += p.lon; sLat += p.lat
-                sLon2 += p.lon * p.lon; sLat2 += p.lat * p.lat; sLonLat += p.lon * p.lat
-                sLonPx += p.lon * p.px; sLatPx += p.lat * p.px; sPx += p.px
-                sLonPy += p.lon * p.py; sLatPy += p.lat * p.py; sPy += p.py
+                sLon += p.lon
+                sLat += p.lat
+                sLon2 += p.lon * p.lon
+                sLat2 += p.lat * p.lat
+                sLonLat += p.lon * p.lat
+                sLonPx += p.lon * p.px
+                sLatPx += p.lat * p.px
+                sPx += p.px
+                sLonPy += p.lon * p.py
+                sLatPy += p.lat * p.py
+                sPy += p.py
             }
             val m = arrayOf(
                 doubleArrayOf(sLon2, sLonLat, sLon),
@@ -299,7 +324,9 @@ data class AffineTransform(
             for (i in 0..2) {
                 var maxRow = i
                 for (k in i + 1..2) if (abs(a[k][i]) > abs(a[maxRow][i])) maxRow = k
-                val tmp = a[i]; a[i] = a[maxRow]; a[maxRow] = tmp
+                val tmp = a[i]
+                a[i] = a[maxRow]
+                a[maxRow] = tmp
                 if (abs(a[i][i]) < 1e-15) continue
                 for (k in i + 1..2) {
                     val f = a[k][i] / a[i][i]
