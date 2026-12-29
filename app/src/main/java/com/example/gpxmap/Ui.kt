@@ -76,14 +76,17 @@ fun ProjectsScreen(onOpen: (Long) -> Unit) {
     ) { pad ->
         if (projects.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) {
-                Text("Нажмите «Новый проект», чтобы начать",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Нажмите «Новый проект», чтобы начать",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         } else {
             LazyColumn(contentPadding = pad, modifier = Modifier.fillMaxSize()) {
                 items(projects, key = { it.id }) { p ->
                     Card(
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 4.dp)
                             .clickable { onOpen(p.id) }
                     ) {
@@ -94,7 +97,12 @@ fun ProjectsScreen(onOpen: (Long) -> Unit) {
                             Column(Modifier.weight(1f)) {
                                 Text(p.name, style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    "Обновлён ${java.text.SimpleDateFormat("dd.MM.yy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(p.updatedAt))}",
+                                    "Обновлён ${
+                                        java.text.SimpleDateFormat(
+                                            "dd.MM.yy HH:mm",
+                                            java.util.Locale.getDefault()
+                                        ).format(java.util.Date(p.updatedAt))
+                                    }",
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -127,7 +135,10 @@ fun MapScreen(projectId: Long, onBack: () -> Unit) {
     }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.errorMessage) {
-        state.errorMessage?.let { snackbar.showSnackbar(it); vm.clearError() }
+        state.errorMessage?.let {
+            snackbar.showSnackbar(it)
+            vm.clearError()
+        }
     }
     val currentPoint = remember(state.currentTime, state.track) {
         state.track?.interpolateAtTime(state.currentTime)
@@ -138,7 +149,10 @@ fun MapScreen(projectId: Long, onBack: () -> Unit) {
             TopAppBar(
                 title = { Text(state.projectName, maxLines = 1) },
                 navigationIcon = {
-                    IconButton(onClick = { vm.persist(); onBack() }) {
+                    IconButton(onClick = {
+                        vm.persist()
+                        onBack()
+                    }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
                     }
                 },
@@ -159,10 +173,14 @@ fun MapScreen(projectId: Long, onBack: () -> Unit) {
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
             MapCanvas(
-                mapBitmap = state.mapBitmap, track = state.track,
-                transform = state.transform, viewport = state.viewport,
-                splits = state.splits, speedScale = state.speedScale,
-                currentTime = state.currentTime, currentPoint = currentPoint,
+                mapBitmap = state.mapBitmap,
+                track = state.track,
+                transform = state.transform,
+                viewport = state.viewport,
+                splits = state.splits,
+                speedScale = state.speedScale,
+                currentTime = state.currentTime,
+                currentPoint = currentPoint,
                 calibrationPairs = state.calibrationPairs,
                 pendingPixel = state.pendingPixel,
                 onViewportChange = { vm.updateViewport(it) },
@@ -177,14 +195,20 @@ fun MapScreen(projectId: Long, onBack: () -> Unit) {
                 ) {
                     Text("Загрузите карту и GPX-трек", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
-                    Text("Используйте кнопки ниже", style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "Используйте кнопки ниже",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
             if (state.track != null) {
-                Hud(state, currentPoint,
-                    Modifier.align(Alignment.TopStart).padding(12.dp))
+                Hud(
+                    state,
+                    currentPoint,
+                    Modifier.align(Alignment.TopStart).padding(12.dp)
+                )
             }
 
             Column(
@@ -199,12 +223,20 @@ fun MapScreen(projectId: Long, onBack: () -> Unit) {
                         Icon(Icons.Default.Route, contentDescription = "GPX")
                     }
                     SmallFloatingActionButton(
-                        onClick = { vm.setMode(if (state.mode == EditMode.Calibrate) EditMode.Idle else EditMode.Calibrate) },
+                        onClick = {
+                            vm.setMode(
+                                if (state.mode == EditMode.Calibrate) EditMode.Idle else EditMode.Calibrate
+                            )
+                        },
                         containerColor = if (state.mode == EditMode.Calibrate)
                             MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
                     ) { Icon(Icons.Default.GpsFixed, contentDescription = "Калибровка") }
                     SmallFloatingActionButton(
-                        onClick = { vm.setMode(if (state.mode == EditMode.PlaceSplit) EditMode.Idle else EditMode.PlaceSplit) },
+                        onClick = {
+                            vm.setMode(
+                                if (state.mode == EditMode.PlaceSplit) EditMode.Idle else EditMode.PlaceSplit
+                            )
+                        },
                         containerColor = if (state.mode == EditMode.PlaceSplit)
                             MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
                     ) { Icon(Icons.Default.Flag, contentDescription = "Поставить КП") }
@@ -215,7 +247,9 @@ fun MapScreen(projectId: Long, onBack: () -> Unit) {
                     val tr = state.track
                     if (tr != null) {
                         ProfileChart(
-                            track = tr, currentTime = state.currentTime, splits = emptyList(),
+                            track = tr,
+                            currentTime = state.currentTime,
+                            splits = emptyList(),
                             onSeek = { vm.onProfileTap(it) },
                             modifier = Modifier.fillMaxWidth().height(60.dp)
                         )
@@ -225,8 +259,10 @@ fun MapScreen(projectId: Long, onBack: () -> Unit) {
                 val tr = state.track
                 if (tr != null) {
                     ReplayControls(
-                        track = tr, currentTime = state.currentTime,
-                        playing = state.playing, loop = state.loop,
+                        track = tr,
+                        currentTime = state.currentTime,
+                        playing = state.playing,
+                        loop = state.loop,
                         speed = state.playbackSpeed,
                         onPlayPause = { vm.togglePlay() },
                         onSeek = { vm.seekTo(it) },
@@ -245,9 +281,11 @@ fun MapScreen(projectId: Long, onBack: () -> Unit) {
         ModalBottomSheet(onDismissRequest = { vm.setShowSplitsSheet(false) }) {
             Box(Modifier.fillMaxWidth().height(400.dp)) {
                 SplitsPanel(
-                    track = state.track, splits = state.splits,
+                    track = state.track,
+                    splits = state.splits,
                     splitMetrics = vm.splitMetrics(),
-                    onRename = vm::renameSplit, onDelete = vm::deleteSplit,
+                    onRename = vm::renameSplit,
+                    onDelete = vm::deleteSplit,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -275,13 +313,19 @@ private fun Hud(state: MapUiState, currentPoint: TrackPoint?, modifier: Modifier
     ) {
         Column(Modifier.padding(10.dp)) {
             val tr = state.track ?: return@Column
-            Text("⏱ ${Formatters.duration((state.currentTime - tr.startTime).coerceAtLeast(0))}",
-                style = MaterialTheme.typography.labelMedium)
+            Text(
+                "⏱ ${Formatters.duration((state.currentTime - tr.startTime).coerceAtLeast(0))}",
+                style = MaterialTheme.typography.labelMedium
+            )
             currentPoint?.let {
-                Text("📏 ${Formatters.distance(it.cumulativeDistance)}",
-                    style = MaterialTheme.typography.labelMedium)
-                Text("⚡ ${Formatters.speedKmh(it.speed)}",
-                    style = MaterialTheme.typography.labelMedium)
+                Text(
+                    "📏 ${Formatters.distance(it.cumulativeDistance)}",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Text(
+                    "⚡ ${Formatters.speedKmh(it.speed)}",
+                    style = MaterialTheme.typography.labelMedium
+                )
             }
         }
     }
@@ -295,8 +339,10 @@ private fun CalibrationHint(state: MapUiState) {
         tonalElevation = 2.dp
     ) {
         Column(Modifier.padding(10.dp)) {
-            Text("Калибровка: коснитесь карты → затем коснитесь профиля ниже",
-                style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Калибровка: коснитесь карты → затем коснитесь профиля ниже",
+                style = MaterialTheme.typography.bodySmall
+            )
             Text(
                 "Пар: ${state.calibrationPairs.size} • Пиксель: ${state.pendingPixel?.let { "✓" } ?: "—"} • Трек: ${state.pendingTrackLatLon?.let { "✓" } ?: "—"}",
                 style = MaterialTheme.typography.labelSmall
@@ -307,33 +353,44 @@ private fun CalibrationHint(state: MapUiState) {
 
 @Composable
 fun MapCanvas(
-    mapBitmap: ImageBitmap?, track: GpxTrack?, transform: AffineTransform,
-    viewport: ViewportState, splits: List<Split>, speedScale: SpeedScale,
-    currentTime: Long, currentPoint: TrackPoint?,
-    calibrationPairs: List<CalibrationPair>, pendingPixel: Pair<Float, Float>?,
-    onViewportChange: (ViewportState) -> Unit, onTap: (Float, Float) -> Unit,
+    mapBitmap: ImageBitmap?,
+    track: GpxTrack?,
+    transform: AffineTransform,
+    viewport: ViewportState,
+    splits: List<Split>,
+    speedScale: SpeedScale,
+    currentTime: Long,
+    currentPoint: TrackPoint?,
+    calibrationPairs: List<CalibrationPair>,
+    pendingPixel: Pair<Float, Float>?,
+    onViewportChange: (ViewportState) -> Unit,
+    onTap: (Float, Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val currentViewport by rememberUpdatedState(viewport)
+
     Canvas(
         modifier = modifier
             .pointerInput(Unit) {
                 detectTransformGestures { centroid, pan, zoom, _ ->
-                    val s = viewport
+                    val s = currentViewport
                     val worldCx = centroid.x / s.zoom + s.offsetX
                     val worldCy = centroid.y / s.zoom + s.offsetY
                     val newZoom = (s.zoom * zoom).coerceIn(0.1f, 30f)
                     val newOffX = worldCx - centroid.x / newZoom
                     val newOffY = worldCy - centroid.y / newZoom
-                    onViewportChange(ViewportState(
-                        zoom = newZoom,
-                        offsetX = newOffX - pan.x / newZoom,
-                        offsetY = newOffY - pan.y / newZoom
-                    ))
+                    onViewportChange(
+                        ViewportState(
+                            zoom = newZoom,
+                            offsetX = newOffX - pan.x / newZoom,
+                            offsetY = newOffY - pan.y / newZoom
+                        )
+                    )
                 }
             }
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
-                    val (wx, wy) = viewport.screenToWorld(offset.x, offset.y)
+                    val (wx, wy) = currentViewport.screenToWorld(offset.x, offset.y)
                     onTap(wx, wy)
                 }
             }
@@ -341,19 +398,24 @@ fun MapCanvas(
         if (mapBitmap != null) {
             val (sx, sy) = viewport.worldToScreen(0f, 0f)
             val (ex, ey) = viewport.worldToScreen(
-                mapBitmap.width.toFloat(), mapBitmap.height.toFloat())
+                mapBitmap.width.toFloat(),
+                mapBitmap.height.toFloat()
+            )
             drawImage(
                 image = mapBitmap,
                 dstOffset = IntOffset(sx.toInt(), sy.toInt()),
-                dstSize = IntSize((ex - sx).toInt(), (ey - sy).toInt())
+                dstSize = IntSize(
+                    (ex - sx).toInt().coerceAtLeast(1),
+                    (ey - sy).toInt().coerceAtLeast(1)
+                )
             )
         }
         if (track != null && track.points.size >= 2) {
             drawTrack(track, transform, viewport, speedScale, currentTime)
         }
         if (track != null) {
-            splits.forEachIndexed { i, sp ->
-                val p = track.points.getOrNull(sp.pointIndex) ?: return@forEachIndexed
+            splits.forEach { sp ->
+                val p = track.points.getOrNull(sp.pointIndex) ?: return@forEach
                 val (wx, wy) = transform.apply(p.lon, p.lat)
                 val (sx, sy) = viewport.worldToScreen(wx, wy)
                 drawSplitMarker(Offset(sx, sy))
@@ -378,8 +440,11 @@ fun MapCanvas(
 }
 
 private fun DrawScope.drawTrack(
-    track: GpxTrack, transform: AffineTransform,
-    viewport: ViewportState, speedScale: SpeedScale, currentTime: Long
+    track: GpxTrack,
+    transform: AffineTransform,
+    viewport: ViewportState,
+    speedScale: SpeedScale,
+    currentTime: Long
 ) {
     val pts = track.points
     val step = if (pts.size > 2000) pts.size / 1000 else 1
@@ -401,21 +466,27 @@ private fun DrawScope.drawTrack(
                     .coerceIn(0f, 1f)
                 (2f + t * 6f) * viewport.zoom * 0.4f
             } else 4f * viewport.zoom.coerceIn(0.5f, 2f)
-            drawLine(color, prevScreen, cur,
-                strokeWidth = width.coerceIn(1.5f, 20f), cap = StrokeCap.Round)
+            drawLine(
+                color,
+                prevScreen!!,
+                cur,
+                strokeWidth = width.coerceIn(1.5f, 20f),
+                cap = StrokeCap.Round
+            )
         }
         prevScreen = cur
         prevTime = p.timeMillis
         i += step
     }
     val last = pts.lastOrNull()
-    if (prevScreen != null && last != null && i - step != pts.lastIndex) {
+    val ps = prevScreen
+    if (ps != null && last != null && i - step != pts.lastIndex) {
         val (wx, wy) = transform.apply(last.lon, last.lat)
         val (sx, sy) = viewport.worldToScreen(wx, wy)
         val past = prevTime <= currentTime
         val color = if (past) ColorScale.speedToColor(last.speed, speedScale)
         else Color.Gray.copy(alpha = 0.35f)
-        drawLine(color, prevScreen, Offset(sx, sy), strokeWidth = 4f, cap = StrokeCap.Round)
+        drawLine(color, ps, Offset(sx, sy), strokeWidth = 4f, cap = StrokeCap.Round)
     }
 }
 
@@ -425,40 +496,4 @@ private fun DrawScope.drawSplitMarker(center: Offset) {
     drawCircle(Color(0xFFEF4444), radius = 10f, center = center)
 }
 
-private fun DrawScope.drawPositionMarker(center: Offset, headingDeg: Float) {
-    drawCircle(Color.White, radius = 12f, center = center)
-    drawCircle(Color(0xFF2563EB), radius = 10f, center = center)
-    val rad = Math.toRadians(headingDeg.toDouble())
-    val tip = Offset(
-        center.x + (kotlin.math.cos(rad) * 18).toFloat(),
-        center.y + (kotlin.math.sin(rad) * 18).toFloat()
-    )
-    drawLine(Color(0xFF2563EB), center, tip, strokeWidth = 4f, cap = StrokeCap.Round)
-}
-
-private fun computeHeading(track: GpxTrack, t: Long): Float {
-    val idx = track.points.indexOfFirst { it.timeMillis >= t }.coerceAtLeast(1)
-    val p0 = track.points.getOrNull(idx - 1) ?: return 0f
-    val p1 = track.points.getOrNull(idx) ?: return 0f
-    val dx = (p1.lon - p0.lon) * kotlin.math.cos(Math.toRadians(p1.lat))
-    val dy = p1.lat - p0.lat
-    return Math.toDegrees(atan2(dy, dx)).toFloat() + 90f
-}
-
-@Composable
-fun ProfileChart(
-    track: GpxTrack, currentTime: Long, splits: List<Split>,
-    onSeek: (Long) -> Unit, modifier: Modifier = Modifier
-) {
-    Canvas(
-        modifier = modifier.pointerInput(track) {
-            detectTapGestures { offset ->
-                if (track.points.isEmpty()) return@detectTapGestures
-                val frac = (offset.x / size.width).coerceIn(0f, 1f)
-                onSeek(track.startTime + (track.duration * frac).toLong())
-            }
-        }
-    ) {
-        if (track.points.isEmpty()) return@Canvas
-        val pts = track.points
-   
+private fun DrawScope.drawPositionMarker(center
