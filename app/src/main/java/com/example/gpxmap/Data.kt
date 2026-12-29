@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -134,12 +135,24 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
     fun loadProject(id: Long) = viewModelScope.launch {
         _state.update { it.copy(loading = true) }
         val e = repo.getById(id) ?: return@launch
-        val track = e.gpxPath?.let { path -> File(path).takeIf { it.exists() }?.let { f ->
-            try { f.inputStream().use { GpxParser.parse(it) } } catch (_: Exception) { null }
-        } }
-        val bitmap = e.mapPath?.let { path -> File(path).takeIf { it.exists() }?.let { f ->
-            try { BitmapFactory.decodeFile(f.absolutePath)?.asImageBitmap() } catch (_: Exception) { null }
-        } }
+        val track = e.gpxPath?.let { path ->
+            File(path).takeIf { it.exists() }?.let { f ->
+                try {
+                    f.inputStream().use { GpxParser.parse(it) }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
+        val bitmap = e.mapPath?.let { path ->
+            File(path).takeIf { it.exists() }?.let { f ->
+                try {
+                    BitmapFactory.decodeFile(f.absolutePath)?.asImageBitmap()
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
         val pairs = runCatching { json.decodeFromString<List<CalibrationPair>>(e.calibrationJson) }
             .getOrDefault(emptyList())
         val splits = runCatching { json.decodeFromString<List<Split>>(e.splitsJson) }
@@ -151,12 +164,17 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
 
         _state.update {
             it.copy(
-                projectId = e.id, projectName = e.name,
-                mapBitmap = bitmap, mapPath = e.mapPath,
-                gpxPath = e.gpxPath, track = track,
+                projectId = e.id,
+                projectName = e.name,
+                mapBitmap = bitmap,
+                mapPath = e.mapPath,
+                gpxPath = e.gpxPath,
+                track = track,
                 calibrationPairs = pairs,
                 transform = if (pairs.size >= 2) AffineTransform.fit(pairs) else AffineTransform(),
-                splits = splits, speedScale = scale, viewport = viewport,
+                splits = splits,
+                speedScale = scale,
+                viewport = viewport,
                 currentTime = track?.startTime ?: 0L,
                 loading = false
             )
@@ -190,8 +208,10 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
             }
             _state.update {
                 it.copy(
-                    gpxPath = file.absolutePath, track = track,
-                    currentTime = track.startTime, splits = emptyList()
+                    gpxPath = file.absolutePath,
+                    track = track,
+                    currentTime = track.startTime,
+                    splits = emptyList()
                 )
             }
             persist()
@@ -200,8 +220,14 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun updateViewport(v: ViewportState) { _state.update { it.copy(viewport = v) } }
-    fun resetView() { _state.update { it.copy(viewport = ViewportState()) } }
+    fun updateViewport(v: ViewportState) {
+        _state.update { it.copy(viewport = v) }
+    }
+
+    fun resetView() {
+        _state.update { it.copy(viewport = ViewportState()) }
+    }
+
     fun setMode(mode: EditMode) {
         _state.update { it.copy(mode = mode, pendingPixel = null, pendingTrackLatLon = null) }
     }
@@ -225,10 +251,14 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
     fun onProfileTap(timeMillis: Long) {
         if (_state.value.mode != EditMode.Calibrate) return
         val tr = _state.value.track ?: return
-        var bestIdx = 0; var bestDiff = Long.MAX_VALUE
+        var bestIdx = 0
+        var bestDiff = Long.MAX_VALUE
         tr.points.forEachIndexed { i, p ->
             val d = kotlin.math.abs(p.timeMillis - timeMillis)
-            if (d < bestDiff) { bestDiff = d; bestIdx = i }
+            if (d < bestDiff) {
+                bestDiff = d
+                bestIdx = i
+            }
         }
         val p = tr.points[bestIdx]
         _state.update { it.copy(pendingTrackLatLon = LatLon(p.lat, p.lon)) }
@@ -244,8 +274,10 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
         val transform = if (updated.size >= 2) AffineTransform.fit(updated) else s.transform
         _state.update {
             it.copy(
-                calibrationPairs = updated, transform = transform,
-                pendingPixel = null, pendingTrackLatLon = null
+                calibrationPairs = updated,
+                transform = transform,
+                pendingPixel = null,
+                pendingTrackLatLon = null
             )
         }
         persist()
@@ -254,24 +286,33 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
     fun resetCalibration() {
         _state.update {
             it.copy(
-                calibrationPairs = emptyList(), transform = AffineTransform(),
-                pendingPixel = null, pendingTrackLatLon = null
+                calibrationPairs = emptyList(),
+                transform = AffineTransform(),
+                pendingPixel = null,
+                pendingTrackLatLon = null
             )
         }
         persist()
     }
 
     private fun nearestTrackPoint(
-        track: GpxTrack, transform: AffineTransform,
-        wx: Float, wy: Float, thresholdPx: Float
+        track: GpxTrack,
+        transform: AffineTransform,
+        wx: Float,
+        wy: Float,
+        thresholdPx: Float
     ): Int? {
         var best = -1
         var bestD2 = thresholdPx * thresholdPx
         track.points.forEachIndexed { i, p ->
             val (px, py) = transform.apply(p.lon, p.lat)
-            val dx = px - wx; val dy = py - wy
+            val dx = px - wx
+            val dy = py - wy
             val d2 = dx * dx + dy * dy
-            if (d2 < bestD2) { bestD2 = d2; best = i }
+            if (d2 < bestD2) {
+                bestD2 = d2
+                best = i
+            }
         }
         return if (best >= 0) best else null
     }
@@ -335,17 +376,33 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
         playbackJob?.cancel()
     }
 
-    fun togglePlay() { if (_state.value.playing) pause() else play() }
+    fun togglePlay() {
+        if (_state.value.playing) pause() else play()
+    }
 
     fun seekTo(timeMillis: Long) {
         val tr = _state.value.track ?: return
         _state.update { it.copy(currentTime = timeMillis.coerceIn(tr.startTime, tr.endTime)) }
     }
 
-    fun setPlaybackSpeed(s: Float) { _state.update { it.copy(playbackSpeed = s.coerceIn(0.25f, 120f)) } }
-    fun toggleLoop() { _state.update { it.copy(loop = !it.loop) } }
-    fun seekToStart() { val tr = _state.value.track ?: return; _state.update { it.copy(currentTime = tr.startTime) } }
-    fun seekToEnd() { val tr = _state.value.track ?: return; _state.update { it.copy(currentTime = tr.endTime) }; pause() }
+    fun setPlaybackSpeed(s: Float) {
+        _state.update { it.copy(playbackSpeed = s.coerceIn(0.25f, 120f)) }
+    }
+
+    fun toggleLoop() {
+        _state.update { it.copy(loop = !it.loop) }
+    }
+
+    fun seekToStart() {
+        val tr = _state.value.track ?: return
+        _state.update { it.copy(currentTime = tr.startTime) }
+    }
+
+    fun seekToEnd() {
+        val tr = _state.value.track ?: return
+        _state.update { it.copy(currentTime = tr.endTime) }
+        pause()
+    }
 
     private fun startPlaybackLoop() {
         playbackJob?.cancel()
@@ -358,12 +415,15 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
                 val tr = _state.value.track ?: break
                 val next = _state.value.currentTime + (dt * _state.value.playbackSpeed).toLong()
                 if (next >= tr.endTime) {
-                    if (_state.value.loop) _state.update { it.copy(currentTime = tr.startTime) }
-                    else {
+                    if (_state.value.loop) {
+                        _state.update { it.copy(currentTime = tr.startTime) }
+                    } else {
                         _state.update { it.copy(currentTime = tr.endTime, playing = false) }
                         break
                     }
-                } else _state.update { it.copy(currentTime = next) }
+                } else {
+                    _state.update { it.copy(currentTime = next) }
+                }
                 delay(16)
             }
         }
@@ -374,8 +434,10 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
         if (s.projectId == 0L) return
         viewModelScope.launch(Dispatchers.IO) {
             val entity = ProjectEntity(
-                id = s.projectId, name = s.projectName,
-                mapPath = s.mapPath, gpxPath = s.gpxPath,
+                id = s.projectId,
+                name = s.projectName,
+                mapPath = s.mapPath,
+                gpxPath = s.gpxPath,
                 calibrationJson = json.encodeToString(s.calibrationPairs),
                 splitsJson = json.encodeToString(s.splits),
                 speedScaleJson = json.encodeToString(s.speedScale),
